@@ -2,3 +2,4 @@ User-agent: *
 Allow: /
 
 Sitemap: https://heatitgasservicesltd.com/sitemap.xml
+Disallow: /app/
