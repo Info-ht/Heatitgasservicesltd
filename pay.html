@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Pay your invoice | Heat It Gas Services</title>
+<link rel="icon" href="/favicon-32.png">
+<style>
+:root{--navy:#0b1a33;--orange:#c24a00;--orange-b:#f26a1b;--ink:#16233a;--muted:#4a5870;--soft:#f3f6fa;--line:#dde4ee;--green:#3f7d1f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--soft);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--navy);padding:14px 16px;text-align:center}
+header img{height:46px}
+main{max-width:520px;margin:20px auto;padding:0 16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px 20px;box-shadow:0 2px 10px rgba(11,26,51,.06)}
+h1{font-size:22px;margin:0 0 4px}
+.m{color:var(--muted);font-size:14px}
+table{width:100%;border-collapse:collapse;margin:16px 0 8px;font-size:15px}
+td{padding:8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td.r{text-align:right;white-space:nowrap;padding-left:12px}
+.tot{display:flex;justify-content:space-between;font-size:14px;color:var(--muted);margin-top:4px}
+.big{display:flex;justify-content:space-between;align-items:baseline;font-size:22px;font-weight:700;margin:12px 0 18px}
+.btn{display:block;width:100%;border:0;border-radius:10px;padding:16px;font:600 18px system-ui,sans-serif;background:var(--orange);color:#fff;cursor:pointer;text-align:center;text-decoration:none}
+.btn:hover{background:#a63f00}
+.btn[disabled]{opacity:.6;cursor:wait}
+.lock{display:flex;gap:6px;justify-content:center;align-items:center;color:var(--muted);font-size:13px;margin-top:10px}
+.ok{text-align:center}
+.ok .tick{width:64px;height:64px;border-radius:50%;background:var(--green);color:#fff;font-size:36px;line-height:64px;margin:0 auto 12px}
+.err{color:#9b1c1c}
+a{color:var(--orange)}
+footer{text-align:center;color:var(--muted);font-size:13px;margin:18px 0 30px}
+</style>
+</head>
+<body>
+<header><a href="/"><img src="/logo.png" alt="Heat It Gas Services"></a></header>
+<main><div class="card" id="box"><p class="m">Loading your invoice…</p></div></main>
+<footer>Heat It Gas Services Ltd · Gas Safe registered · <a href="tel:02081389231">020 8138 9231</a></footer>
+<script>
+(function(){
+var API='https://hyyoulyyxwqzoobcximo.supabase.co/functions/v1/pay';
+var q=new URLSearchParams(location.search),i=q.get('i')||'',t=q.get('t')||'',sid=q.get('sid')||'';
+var box=document.getElementById('box');
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function gbp(n){return '£'+(+n||0).toLocaleString('en-GB',{minimumFractionDigits:2,maximumFractionDigits:2})}
+function call(extra){return fetch(API+'?i='+encodeURIComponent(i)+'&t='+encodeURIComponent(t)+(extra||'')).then(function(r){return r.json()})}
+function fail(msg){box.innerHTML='<h1>Sorry</h1><p class="err">'+esc(msg)+'</p><p class="m">Call us on <a href="tel:02081389231">020 8138 9231</a> and we will help.</p>'}
+function paid(d){box.innerHTML='<div class="ok"><div class="tick">✓</div><h1>Thank you, payment received</h1><p class="m">Invoice '+esc(d.no)+(d.total?' · '+gbp(d.total):'')+' is now paid. Your card provider will show '+esc((d.company||'').toUpperCase().replace(/ LTD$/,''))+'.</p><p class="m">A receipt is on its way to your email if you gave one.</p></div>'}
+function show(d){
+  if(d.paid)return paid(d);
+  var rows=(d.items||[]).map(function(x){return '<tr><td>'+esc(x.desc)+(+x.qty&&+x.qty!==1?' <span class="m">× '+esc(x.qty)+'</span>':'')+'</td><td class="r">'+gbp((+x.qty||0)*(+x.price||0))+'</td></tr>'}).join('');
+  box.innerHTML='<h1>Invoice '+esc(d.no)+'</h1><div class="m">'+esc(d.company)+(d.customer?' · for '+esc(d.customer):'')+'</div>'+
+   '<table>'+rows+'</table>'+(d.vatRate?'<div class="tot"><span>Subtotal</span><span>'+gbp(d.sub)+'</span></div><div class="tot"><span>VAT ('+esc(d.vatRate)+'%)</span><span>'+gbp(d.vat)+'</span></div>':'')+
+   '<div class="big"><span>To pay</span><span>'+gbp(d.total)+'</span></div>'+
+   '<button class="btn" id="go">Pay '+gbp(d.total)+' by card</button>'+
+   '<div class="lock">🔒 Secure payment by Stripe. Card, Apple Pay and Google Pay.</div>'+
+   (sid?'<p class="m" style="text-align:center">Your payment has not gone through yet. You can try again.</p>':'');
+  document.getElementById('go').onclick=function(){var b=this;b.disabled=true;b.textContent='Opening secure payment…';
+    call('&go=1').then(function(r){if(r.url)location.href=r.url;else if(r.paid)paid(r);else{fail(r.error||'Card payment is not available right now.')}}).catch(function(){b.disabled=false;b.textContent='Try again'})};
+}
+if(!i||!t)return fail('This payment link is not complete.');
+call(sid?'&sid='+encodeURIComponent(sid):'').then(function(d){if(d.error)fail(d.error);else show(d)}).catch(function(){fail('We could not load your invoice. Please check your connection and try again.')});
+})();
+</script>
+</body>
+</html>

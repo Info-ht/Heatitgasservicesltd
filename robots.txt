@@ -1,5 +1,6 @@
 User-agent: *
 Allow: /
 Disallow: /app/
+Disallow: /pay
 
 Sitemap: https://heatitgasservicesltd.com/sitemap.xml
